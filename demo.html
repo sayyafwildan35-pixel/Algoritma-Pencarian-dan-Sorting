@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>algoritma-belajar.js — Visualisasi Pengurutan & Pencarian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-base:#0f131b;
+    --bg-panel:#161b25;
+    --bg-raised:#1c2230;
+    --border:#2a3142;
+    --text:#d6dce6;
+    --text-muted:#6b7385;
+    --amber:#e8b339;
+    --green:#5fd97a;
+    --blue:#6aa9ff;
+    --red:#e2685a;
+    --mono:'JetBrains Mono', monospace;
+    --sans:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-base);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+
+  .editor{
+    width:100%;
+    max-width:1080px;
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+  }
+
+  /* ---------- Title bar ---------- */
+  .titlebar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:10px 16px;
+    background:var(--bg-raised);
+    border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+  }
+  .dots{display:flex;gap:7px;}
+  .dots span{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  .dots span:nth-child(1){background:#e2685a;}
+  .dots span:nth-child(2){background:#e8b339;}
+  .dots span:nth-child(3){background:#5fd97a;}
+  .filename{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--text-muted);
+    flex:1;
+    text-align:center;
+    min-width:160px;
+  }
+  .filename b{color:var(--text);font-weight:600;}
+  .mode-toggle{display:flex;background:var(--bg-base);border:1px solid var(--border);border-radius:7px;padding:3px;gap:3px;}
+  .mode-toggle button{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-muted);
+    background:transparent;
+    border:none;
+    padding:6px 12px;
+    border-radius:5px;
+    cursor:pointer;
+  }
+  .mode-toggle button.active{background:var(--amber);color:#1a1404;font-weight:600;}
+
+  /* ---------- Tab strip ---------- */
+  .tabstrip{
+    display:flex;
+    overflow-x:auto;
+    background:var(--bg-base);
+    border-bottom:1px solid var(--border);
+  }
+  .tabstrip button{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--text-muted);
+    background:transparent;
+    border:none;
+    border-right:1px solid var(--border);
+    padding:10px 16px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .tabstrip button.active{color:var(--text);background:var(--bg-panel);border-top:2px solid var(--amber);}
+
+  /* ---------- Main grid ---------- */
+  .main{
+    display:grid;
+    grid-template-columns:1.4fr 1fr;
+    gap:0;
+  }
+  @media (max-width:760px){
+    .main{grid-template-columns:1fr;}
+  }
+
+  .left{border-right:1px solid var(--border);display:flex;flex-direction:column;}
+  @media (max-width:760px){ .left{border-right:none;border-bottom:1px solid var(--border);} }
+
+  .info{
+    padding:14px 18px;
+    font-size:13px;
+    line-height:1.55;
+    color:var(--text-muted);
+    border-bottom:1px solid var(--border);
+  }
+  .info strong{color:var(--text);}
+  .badge{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:11px;
+    background:var(--bg-raised);
+    border:1px solid var(--border);
+    color:var(--amber);
+    padding:2px 7px;
+    border-radius:4px;
+    margin-left:6px;
+  }
+
+  /* ---------- Visualization ---------- */
+  .viz{
+    flex:1;
+    display:flex;
+    align-items:flex-end;
+    gap:3px;
+    padding:24px 18px 14px;
+    min-height:220px;
+  }
+  .bar{
+    flex:1;
+    background:var(--border);
+    border-radius:3px 3px 0 0;
+    position:relative;
+    transition:height .15s ease, background-color .15s ease, transform .15s ease;
+    min-width:4px;
+  }
+  .bar.checking{background:var(--blue);}
+  .bar.compare{background:var(--amber);}
+  .bar.swap{background:var(--amber);transform:translateY(-4px);}
+  .bar.pivot{background:var(--blue);box-shadow:0 0 0 2px var(--blue) inset;}
+  .bar.range{outline:1px dashed var(--text-muted);outline-offset:1px;}
+  .bar.sorted{background:var(--green);}
+  .bar.found{background:var(--green);box-shadow:0 0 12px var(--green);}
+  .bar .v{
+    position:absolute;
+    bottom:100%;
+    left:50%;
+    transform:translateX(-50%);
+    font-family:var(--mono);
+    font-size:9px;
+    color:var(--text-muted);
+    margin-bottom:2px;
+    white-space:nowrap;
+  }
+
+  /* hash demo */
+  .hashgrid{display:flex;flex-wrap:wrap;gap:8px;padding:18px;}
+  .hbox{
+    font-family:var(--mono);
+    font-size:12px;
+    background:var(--bg-raised);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:8px 10px;
+    color:var(--text-muted);
+    transition:all .2s ease;
+  }
+  .hbox.hit{border-color:var(--green);color:var(--green);box-shadow:0 0 10px rgba(95,217,122,.4);}
+  .hbox.scan{border-color:var(--amber);color:var(--amber);}
+
+  /* ---------- Controls ---------- */
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:14px;
+    padding:12px 18px;
+    border-top:1px solid var(--border);
+    background:var(--bg-base);
+  }
+  .ctrl{display:flex;flex-direction:column;gap:3px;}
+  .ctrl label{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em;}
+  .ctrl input[type=range]{width:110px;accent-color:var(--amber);}
+  .ctrl input[type=number]{
+    width:70px;background:var(--bg-raised);border:1px solid var(--border);
+    color:var(--text);border-radius:5px;padding:5px 7px;font-family:var(--mono);font-size:12px;
+  }
+  .btnrow{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
+  button.action{
+    font-family:var(--mono);
+    font-size:12px;
+    background:var(--bg-raised);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:7px 13px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  button.action:hover{border-color:var(--amber);}
+  button.action.primary{background:var(--amber);color:#1a1404;border-color:var(--amber);font-weight:600;}
+  button.action:disabled{opacity:.4;cursor:not-allowed;}
+
+  /* ---------- Code panel ---------- */
+  .code{
+    background:var(--bg-base);
+    padding:14px 0;
+    font-family:var(--mono);
+    font-size:12.5px;
+    line-height:1.9;
+    overflow-x:auto;
+  }
+  .code .line{
+    display:flex;
+    padding:0 14px;
+    color:var(--text-muted);
+    white-space:pre;
+  }
+  .code .line.active{
+    background:rgba(232,179,57,0.12);
+    color:var(--text);
+    border-left:3px solid var(--amber);
+    padding-left:11px;
+  }
+  .code .ln{
+    width:22px;
+    flex-shrink:0;
+    color:#3a4254;
+    text-align:right;
+    margin-right:12px;
+  }
+
+  /* ---------- Status bar ---------- */
+  .statusbar{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    background:var(--blue);
+    color:#0c1622;
+    font-family:var(--mono);
+    font-size:11.5px;
+    padding:7px 16px;
+    flex-wrap:wrap;
+  }
+  .statusbar b{font-weight:700;}
+  .statusbar .msg{margin-left:auto;opacity:.85;}
+</style>
+</head>
+<body>
+
+<div class="editor">
+
+  <div class="titlebar">
+    <div class="dots"><span></span><span></span><span></span></div>
+    <div class="filename">~/belajar-algoritma/ <b id="fileLabel">bubbleSort.js</b></div>
+    <div class="mode-toggle">
+      <button id="modeSortBtn" class="active">Pengurutan</button>
+      <button id="modeSearchBtn">Pencarian</button>
+    </div>
+  </div>
+
+  <div class="tabstrip" id="tabstrip"></div>
+
+  <div class="main">
+    <div class="left">
+      <div class="info" id="infoPanel"></div>
+      <div class="viz" id="vizWrap"></div>
+      <div class="controls" id="controlsWrap"></div>
+    </div>
+    <div class="code" id="codePanel"></div>
+  </div>
+
+  <div class="statusbar">
+    <span>Kompleksitas <b id="complexityBadge">O(n²)</b></span>
+    <span>Perbandingan <b id="comparisonsCount">0</b></span>
+    <span id="swapsLabelWrap">Tukar <b id="swapsCount">0</b></span>
+    <span class="msg" id="statusMsg">Siap.</span>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   1. GENERATOR ALGORITMA (yield setiap langkah untuk animasi)
+   ========================================================= */
+function* bubbleSortGen(arr){
+  let a=arr.slice(), n=a.length, comparisons=0, swaps=0;
+  for(let i=0;i<n-1;i++){
+    let swappedInPass=false;
+    for(let j=0;j<n-i-1;j++){
+      comparisons++;
+      yield{array:a.slice(),comparing:[j,j+1],comparisons,swaps,sortedBoundary:n-i,line:4};
+      if(a[j]>a[j+1]){
+        [a[j],a[j+1]]=[a[j+1],a[j]]; swaps++; swappedInPass=true;
+        yield{array:a.slice(),swapping:[j,j+1],comparisons,swaps,sortedBoundary:n-i,line:5};
+      }
+    }
+    if(!swappedInPass) break;
+  }
+  yield{array:a.slice(),comparisons,swaps,sortedBoundary:0,done:true,line:0};
+}
+
+function* selectionSortGen(arr){
+  let a=arr.slice(), n=a.length, comparisons=0, swaps=0;
+  for(let i=0;i<n-1;i++){
+    let min=i;
+    for(let j=i+1;j<n;j++){
+      comparisons++;
+      yield{array:a.slice(),comparing:[j,min],comparisons,swaps,sortedBoundary:i,line:5};
+      if(a[j]<a[min]) min=j;
+    }
+    if(min!==i){
+      [a[i],a[min]]=[a[min],a[i]]; swaps++;
+      yield{array:a.slice(),swapping:[i,min],comparisons,swaps,sortedBoundary:i,line:7};
+    }
+  }
+  yield{array:a.slice(),comparisons,swaps,sortedBoundary:n,done:true,line:0};
+}
+
+function* insertionSortGen(arr){
+  let a=arr.slice(), n=a.length, comparisons=0, swaps=0;
+  for(let i=1;i<n;i++){
+    let key=a[i], j=i-1;
+    while(j>=0 && a[j]>key){
+      comparisons++;
+      yield{array:a.slice(),comparing:[j,j+1],sortedBoundary:i,comparisons,swaps,line:4};
+      a[j+1]=a[j]; swaps++; j--;
+      yield{array:a.slice(),shifting:j+1,sortedBoundary:i,comparisons,swaps,line:5};
+    }
+    a[j+1]=key;
+    yield{array:a.slice(),sortedBoundary:i+1,comparisons,swaps,line:8};
+  }
+  yield{array:a.slice(),comparisons,swaps,sortedBoundary:n,done:true,line:0};
+}
+
+function* quickSortGen(arr){
+  let a=arr.slice(); const c={comparisons:0,swaps:0};
+  function* qs(lo,hi){
+    if(lo>=hi) return;
+    let pivot=a[hi], i=lo;
+    yield{array:a.slice(),pivot:hi,range:[lo,hi],comparisons:c.comparisons,swaps:c.swaps,line:3};
+    for(let j=lo;j<hi;j++){
+      c.comparisons++;
+      yield{array:a.slice(),comparing:[j,hi],pivot:hi,range:[lo,hi],comparisons:c.comparisons,swaps:c.swaps,line:5};
+      if(a[j]<pivot){
+        [a[i],a[j]]=[a[j],a[i]]; c.swaps++;
+        yield{array:a.slice(),swapping:[i,j],pivot:hi,range:[lo,hi],comparisons:c.comparisons,swaps:c.swaps,line:6};
+        i++;
+      }
+    }
+    [a[i],a[hi]]=[a[hi],a[i]]; c.swaps++;
+    yield{array:a.slice(),swapping:[i,hi],range:[lo,hi],comparisons:c.comparisons,swaps:c.swaps,line:9};
+    yield* qs(lo,i-1);
+    yield* qs(i+1,hi);
+  }
+  yield* qs(0,a.length-1);
+  yield{array:a.slice(),comparisons:c.comparisons,swaps:c.swaps,done:true,line:0};
+}
+
+function* mergeSortGen(arr){
+  let a=arr.slice(); const c={comparisons:0,swaps:0};
+  function* msort(lo,hi){
+    if(hi-lo<=0) return;
+    let mid=Math.floor((lo+hi)/2);
+    yield{array:a.slice(),range:[lo,hi],comparisons:c.comparisons,swaps:c.swaps,line:3};
+    yield* msort(lo,mid);
+    yield* msort(mid+1,hi);
+    let left=a.slice(lo,mid+1), right=a.slice(mid+1,hi+1), i=0,j=0,temp=[];
+    while(i<left.length && j<right.length){
+      c.comparisons++;
+      yield{array:a.slice(),comparing:[lo+i,mid+1+j],range:[lo,hi],comparisons:c.comparisons,swaps:c.swaps,line:9};
+      if(left[i]<=right[j]){temp.push(left[i]);i++;} else {temp.push(right[j]);j++;}
+    }
+    while(i<left.length){temp.push(left[i]);i++;}
+    while(j<right.length){temp.push(right[j]);j++;}
+    for(let t=0;t<temp.length;t++){a[lo+t]=temp[t]; c.swaps++;}
+    yield{array:a.slice(),range:[lo,hi],merged:true,comparisons:c.comparisons,swaps:c.swaps,line:11};
+  }
+  yield* msort(0,a.length-1);
+  yield{array:a.slice(),comparisons:c.comparisons,swaps:c.swaps,done:true,line:0};
+}
+
+function* linearSearchGen(arr,target){
+  let comparisons=0;
+  for(let i=0;i<arr.length;i++){
+    comparisons++;
+    yield{array:arr.slice(),checking:i,comparisons,line:3};
+    if(arr[i]===target){ yield{array:arr.slice(),found:i,comparisons,done:true,line:3}; return; }
+  }
+  yield{array:arr.slice(),comparisons,notFound:true,done:true,line:5};
+}
+
+function* binarySearchGen(arr,target){
+  let lo=0,hi=arr.length-1,comparisons=0;
+  while(lo<=hi){
+    let mid=Math.floor((lo+hi)/2);
+    comparisons++;
+    yield{array:arr.slice(),range:[lo,hi],mid,comparisons,line:5};
+    if(arr[mid]===target){ yield{array:arr.slice(),found:mid,comparisons,done:true,line:5}; return; }
+    else if(arr[mid]<target){ lo=mid+1; yield{array:arr.slice(),range:[lo,hi],comparisons,line:6}; }
+    else { hi=mid-1; yield{array:arr.slice(),range:[lo,hi],comparisons,line:7}; }
+  }
+  yield{array:arr.slice(),comparisons,notFound:true,done:true,line:9};
+}
+
+function* interpolationSearchGen(arr,target){
+  let lo=0,hi=arr.length-1,comparisons=0;
+  while(lo<=hi && target>=arr[lo] && target<=arr[hi]){
+    if(lo===hi){
+      comparisons++;
+      yield{array:arr.slice(),range:[lo,hi],mid:lo,comparisons,line:7};
+      if(arr[lo]===target){ yield{array:arr.slice(),found:lo,comparisons,done:true,line:7}; return; }
+      break;
+    }
+    let pos=lo+Math.floor(((hi-lo)/(arr[hi]-arr[lo]))*(target-arr[lo]));
+    comparisons++;
+    yield{array:arr.slice(),range:[lo,hi],mid:pos,comparisons,line:7};
+    if(arr[pos]===target){ yield{array:arr.slice(),found:pos,comparisons,done:true,line:7}; return; }
+    else if(arr[pos]<target){ lo=pos+1; }
+    else { hi=pos-1; }
+  }
+  yield{array:arr.slice(),comparisons,notFound:true,done:true,line:11};
+}
+
+/* =========================================================
+   2. METADATA: kode tampilan, deskripsi, kompleksitas
+   ========================================================= */
+const SORT_ALGOS={
+  bubble:{
+    file:'bubbleSort.js',
+    title:'Bubble Sort',
+    complexity:'O(n²)',
+    desc:'<strong>Analogi:</strong> seperti gelembung sabun naik ke permukaan. Dua angka bertetangga terus dibandingkan dan ditukar sampai yang besar "naik" ke ujung kanan.',
+    gen:bubbleSortGen,
+    code:['function bubbleSort(arr) {','  for (let i = 0; i < n - 1; i++) {','    for (let j = 0; j < n - i - 1; j++) {','      if (arr[j] > arr[j + 1]) {','        swap(arr[j], arr[j + 1]);','      }','    }','  }','  return arr;','}']
+  },
+  selection:{
+    file:'selectionSort.js',
+    title:'Selection Sort',
+    complexity:'O(n²)',
+    desc:'<strong>Analogi:</strong> mencari barang termurah di tumpukan, lalu memindahkannya ke depan. Setiap putaran mencari elemen terkecil sisa array, lalu menukarnya ke posisi yang benar.',
+    gen:selectionSortGen,
+    code:['function selectionSort(arr) {','  for (let i = 0; i < n - 1; i++) {','    let min = i;','    for (let j = i + 1; j < n; j++) {','      if (arr[j] < arr[min]) min = j;','    }','    swap(arr[i], arr[min]);','  }','  return arr;','}']
+  },
+  insertion:{
+    file:'insertionSort.js',
+    title:'Insertion Sort',
+    complexity:'O(n²)',
+    desc:'<strong>Si "Pemain Kartu".</strong> Ambil satu kartu dari tumpukan, lalu sisipkan ke posisi yang tepat di antara kartu yang sudah tersusun.',
+    gen:insertionSortGen,
+    code:['function insertionSort(arr) {','  for (let i = 1; i < n; i++) {','    let key = arr[i], j = i - 1;','    while (j >= 0 && arr[j] > key) {','      arr[j + 1] = arr[j];','      j--;','    }','    arr[j + 1] = key;','  }','  return arr;','}']
+  },
+  quick:{
+    file:'quickSort.js',
+    title:'Quick Sort',
+    complexity:'O(n log n)',
+    desc:'<strong>Divide and Conquer.</strong> Pilih satu angka sebagai "pivot", lalu pisahkan elemen yang lebih kecil ke kiri dan lebih besar ke kanan. Sangat cepat untuk dataset besar.',
+    gen:quickSortGen,
+    code:['function quickSort(arr, lo, hi) {','  if (lo >= hi) return;','  let pivot = arr[hi], i = lo;','  for (let j = lo; j < hi; j++) {','    if (arr[j] < pivot) {','      swap(arr[i], arr[j]); i++;','    }','  }','  swap(arr[i], arr[hi]);','  quickSort(arr, lo, i - 1);','  quickSort(arr, i + 1, hi);','}']
+  },
+  merge:{
+    file:'mergeSort.js',
+    title:'Merge Sort',
+    complexity:'O(n log n)',
+    desc:'<strong>Belah, urutkan, gabung.</strong> Array dibelah menjadi bagian-bagian kecil, diurutkan, lalu digabung kembali. Stabil dan andal untuk data besar.',
+    gen:mergeSortGen,
+    code:['function mergeSort(arr, lo, hi) {','  if (hi <= lo) return;','  let mid = (lo + hi) >> 1;','  mergeSort(arr, lo, mid);','  mergeSort(arr, mid + 1, hi);','  merge(arr, lo, mid, hi);','}','function merge(arr, lo, mid, hi) {','  // gabungkan dua bagian terurut','  // bandingkan elemen kiri & kanan','  // salin hasil balik ke arr','}']
+  }
+};
+
+const SEARCH_ALGOS={
+  linear:{
+    file:'linearSearch.js',
+    title:'Linear Search',
+    complexity:'O(n)',
+    desc:'<strong>Analogi:</strong> mencari kaos kaki warna tertentu di lemari berantakan — diperiksa satu per satu dari awal. Ini logika di balik <code>.indexOf()</code>, <code>.includes()</code>, dan <code>.find()</code>.',
+    needsSorted:false,
+    gen:linearSearchGen,
+    code:['function linearSearch(arr, target) {','  for (let i = 0; i < arr.length; i++) {','    if (arr[i] === target) return i;','  }','  return -1;','}']
+  },
+  binary:{
+    file:'binarySearch.js',
+    title:'Binary Search',
+    complexity:'O(log n)',
+    desc:'<strong>Analogi:</strong> membuka kamus langsung ke tengah, lalu memutuskan maju atau mundur. Syaratnya: array harus sudah terurut. Mencari di antara 1 juta data hanya butuh ±20 langkah.',
+    needsSorted:true,
+    gen:binarySearchGen,
+    code:['function binarySearch(arr, target) {','  let lo = 0, hi = arr.length - 1;','  while (lo <= hi) {','    let mid = Math.floor((lo + hi) / 2);','    if (arr[mid] === target) return mid;','    else if (arr[mid] < target) lo = mid + 1;','    else hi = mid - 1;','  }','  return -1;','}']
+  },
+  interpolation:{
+    file:'interpolationSearch.js',
+    title:'Interpolation Search',
+    complexity:'O(log log n) rata-rata',
+    desc:'<strong>Analogi:</strong> mencari kata "Abjad" di kamus — langsung menebak ke bagian paling depan, bukan ke tengah. Sangat cepat jika data tersebar merata, tapi bisa melambat jadi O(n) jika distribusinya buruk.',
+    needsSorted:true,
+    gen:interpolationSearchGen,
+    code:['function interpolationSearch(arr, target) {','  let lo = 0, hi = arr.length - 1;','  while (lo <= hi && target >= arr[lo]','         && target <= arr[hi]) {','    let pos = lo + Math.floor(','      (hi-lo)/(arr[hi]-arr[lo]) * (target-arr[lo])','    );','    if (arr[pos] === target) return pos;','    else if (arr[pos] < target) lo = pos + 1;','    else hi = pos - 1;','  }','  return -1;','}']
+  },
+  hash:{
+    file:'hashLookup.js',
+    title:'Hash Map Lookup',
+    complexity:'O(1)',
+    desc:'<strong>Analogi:</strong> laci berpapan nama. Untuk mengambil "Kunci Mobil", langsung tarik laci berlabel "Kunci" — tidak perlu memeriksa laci lain. Inilah cara JavaScript Object / Map bekerja.',
+    needsSorted:false,
+    isHash:true,
+    code:['const data = {};','arr.forEach(item => data[item.key] = item);','','function hashLookup(key) {','  return data[key]; // instan, O(1)','}']
+  }
+};
+
+/* =========================================================
+   3. STATE & DOM REFS
+   ========================================================= */
+let mode='sort';            // 'sort' | 'search'
+let currentKey='bubble';
+let array=[];
+let gen=null;
+let timer=null;
+let playing=false;
+let speed=260;               // ms per langkah
+let arraySize=18;
+let lastStep=null;
+
+const tabstrip=document.getElementById('tabstrip');
+const infoPanel=document.getElementById('infoPanel');
+const vizWrap=document.getElementById('vizWrap');
+const controlsWrap=document.getElementById('controlsWrap');
+const codePanel=document.getElementById('codePanel');
+const fileLabel=document.getElementById('fileLabel');
+const complexityBadge=document.getElementById('complexityBadge');
+const comparisonsCount=document.getElementById('comparisonsCount');
+const swapsCount=document.getElementById('swapsCount');
+const swapsLabelWrap=document.getElementById('swapsLabelWrap');
+const statusMsg=document.getElementById('statusMsg');
+const modeSortBtn=document.getElementById('modeSortBtn');
+const modeSearchBtn=document.getElementById('modeSearchBtn');
+
+function randomArray(n){
+  const set=new Set();
+  while(set.size<n) set.add(1+Math.floor(Math.random()*99));
+  return Array.from(set);
+}
+
+/* =========================================================
+   4. RENDER: tabs, info, code, controls
+   ========================================================= */
+function currentAlgos(){ return mode==='sort'?SORT_ALGOS:SEARCH_ALGOS; }
+function currentAlgo(){ return currentAlgos()[currentKey]; }
+
+function renderTabs(){
+  const algos=currentAlgos();
+  tabstrip.innerHTML='';
+  Object.keys(algos).forEach(key=>{
+    const b=document.createElement('button');
+    b.textContent=algos[key].file;
+    if(key===currentKey) b.classList.add('active');
+    b.onclick=()=>selectAlgo(key);
+    tabstrip.appendChild(b);
+  });
+}
+
+function renderInfo(){
+  const a=currentAlgo();
+  fileLabel.textContent=a.file;
+  complexityBadge.textContent=a.complexity;
+  infoPanel.innerHTML=`<strong>${a.title}</strong><span class="badge">${a.complexity}</span><br>${a.desc}`;
+}
+
+function renderCode(activeLine){
+  const a=currentAlgo();
+  codePanel.innerHTML=a.code.map((ln,idx)=>{
+    const n=idx+1;
+    const active=activeLine===n?'active':'';
+    return `<div class="line ${active}"><span class="ln">${n}</span>${escapeHtml(ln)}</div>`;
+  }).join('');
+}
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function renderControlsSort(){
+  controlsWrap.innerHTML=`
+    <div class="ctrl"><label>UKURAN ARRAY (${arraySize})</label>
+      <input type="range" id="sizeRange" min="6" max="36" value="${arraySize}"></div>
+    <div class="ctrl"><label>KECEPATAN</label>
+      <input type="range" id="speedRange" min="20" max="500" value="${speed}"></div>
+    <div class="btnrow">
+      <button class="action" id="shuffleBtn">🔀 Acak Ulang</button>
+      <button class="action" id="stepBtn">⏭ Langkah</button>
+      <button class="action primary" id="playBtn">▶ Mulai</button>
+    </div>`;
+  bindCommonControls();
+  document.getElementById('shuffleBtn').onclick=()=>{ array=randomArray(arraySize); restart(); };
+}
+
+function renderControlsSearch(){
+  const a=currentAlgo();
+  if(a.isHash){
+    controlsWrap.innerHTML=`
+      <div class="ctrl"><label>CARI KEY</label>
+        <input type="text" id="hashKeyInput" value=""></div>
+      <div class="btnrow">
+        <button class="action" id="shuffleBtn">🔀 Data Baru</button>
+        <button class="action primary" id="hashGoBtn">🔎 Cari (Hash)</button>
+        <button class="action" id="hashScanBtn">🐢 Bandingkan dgn Linear</button>
+      </div>`;
+    document.getElementById('shuffleBtn').onclick=()=>{ buildHashDataset(); renderHash(); };
+    document.getElementById('hashGoBtn').onclick=hashLookupDemo;
+    document.getElementById('hashScanBtn').onclick=hashScanDemo;
+    return;
+  }
+  controlsWrap.innerHTML=`
+    <div class="ctrl"><label>UKURAN ARRAY (${arraySize})</label>
+      <input type="range" id="sizeRange" min="6" max="36" value="${arraySize}"></div>
+    <div class="ctrl"><label>KECEPATAN</label>
+      <input type="range" id="speedRange" min="20" max="500" value="${speed}"></div>
+    <div class="ctrl"><label>TARGET</label>
+      <input type="number" id="targetInput" value=""></div>
+    <div class="btnrow">
+      <button class="action" id="shuffleBtn">🔀 Acak Ulang</button>
+      <button class="action primary" id="playBtn">▶ Cari</button>
+    </div>`;
+  bindCommonControls();
+  document.getElementById('shuffleBtn').onclick=()=>{
+    array=randomArray(arraySize);
+    if(currentAlgo().needsSorted) array.sort((x,y)=>x-y);
+    restart();
+  };
+}
+
+function bindCommonControls(){
+  const sizeRange=document.getElementById('sizeRange');
+  const speedRange=document.getElementById('speedRange');
+  if(sizeRange) sizeRange.oninput=e=>{
+    arraySize=parseInt(e.target.value);
+    sizeRange.previousElementSibling.textContent=`UKURAN ARRAY (${arraySize})`;
+    array=randomArray(arraySize);
+    if(currentAlgo().needsSorted) array.sort((x,y)=>x-y);
+    restart();
+  };
+  if(speedRange) speedRange.oninput=e=>{ speed=parseInt(e.target.value); };
+  const playBtn=document.getElementById('playBtn');
+  if(playBtn) playBtn.onclick=togglePlay;
+  const stepBtn=document.getElementById('stepBtn');
+  if(stepBtn) stepBtn.onclick=()=>step();
+}
+
+/* =========================================================
+   5. VISUALISASI BARS
+   ========================================================= */
+function renderBars(step){
+  const arr=step?step.array:array;
+  const max=Math.max(...arr,1);
+  vizWrap.innerHTML='';
+  arr.forEach((val,idx)=>{
+    const bar=document.createElement('div');
+    bar.className='bar';
+    bar.style.height=(8+ (val/max)*150)+'px';
+    bar.innerHTML=`<span class="v">${val}</span>`;
+
+    if(step){
+      const inRange=step.range && idx>=step.range[0] && idx<=step.range[1];
+      if(step.sortedBoundary!==undefined && idx>=step.sortedBoundary) bar.classList.add('sorted');
+      if(inRange) bar.classList.add('range');
+      if(step.comparing && step.comparing.includes(idx)) bar.classList.add('compare');
+      if(step.swapping && step.swapping.includes(idx)) bar.classList.add('swap');
+      if(step.shifting===idx) bar.classList.add('swap');
+      if(step.pivot===idx) bar.classList.add('pivot');
+      if(step.mid===idx) bar.classList.add('pivot');
+      if(step.checking===idx) bar.classList.add('checking');
+      if(step.found===idx) bar.classList.add('found');
+      if(step.merged && inRange) bar.classList.add('sorted');
+    }
+    vizWrap.appendChild(bar);
+  });
+}
+
+/* ---- Hash demo ---- */
+let hashData=[];
+function buildHashDataset(){
+  const labels=['budi','sari','andi','dewi','rudi','lina','agus','tia'];
+  hashData=labels.map((k,i)=>({key:k, value:'data-'+(i+1)}));
+}
+function renderHash(highlightKey,mode2){
+  vizWrap.innerHTML='';
+  const grid=document.createElement('div');
+  grid.className='hashgrid';
+  hashData.forEach(item=>{
+    const box=document.createElement('div');
+    box.className='hbox';
+    if(highlightKey===item.key){ box.classList.add(mode2==='hit'?'hit':'scan'); }
+    box.textContent=`${item.key} → ${item.value}`;
+    grid.appendChild(box);
+  });
+  vizWrap.appendChild(grid);
+}
+function hashLookupDemo(){
+  const key=document.getElementById('hashKeyInput').value.trim();
+  renderHash(key,'hit');
+  comparisonsCount.textContent='1';
+  statusMsg.textContent=key? `Ditemukan langsung: data["${key}"] — 1 langkah saja.` : 'Masukkan key terlebih dahulu.';
+  renderCode(5);
+}
+async function hashScanDemo(){
+  const key=document.getElementById('hashKeyInput').value.trim();
+  if(!key){ statusMsg.textContent='Masukkan key terlebih dahulu.'; return; }
+  for(let i=0;i<hashData.length;i++){
+    renderHash(hashData[i].key,'scan');
+    comparisonsCount.textContent=String(i+1);
+    statusMsg.textContent=`Linear scan langkah ke-${i+1}: memeriksa "${hashData[i].key}"...`;
+    await sleep(speed+150);
+    if(hashData[i].key===key){
+      renderHash(key,'hit');
+      statusMsg.textContent=`Ditemukan setelah ${i+1} langkah perbandingan (vs 1 langkah pada Hash Map).`;
+      return;
+    }
+  }
+  statusMsg.textContent='Key tidak ditemukan.';
+}
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+/* =========================================================
+   6. PLAYBACK ENGINE (untuk sort & search bertipe array)
+   ========================================================= */
+function makeGenerator(){
+  const a=currentAlgo();
+  if(mode==='sort') return a.gen(array);
+  if(a.isHash) return null;
+  let target=document.getElementById('targetInput')?.value;
+  target=target!==''&&target!==undefined?parseInt(target):array[Math.floor(Math.random()*array.length)];
+  const ti=document.getElementById('targetInput');
+  if(ti) ti.value=target;
+  return a.gen(array,target);
+}
+
+function restart(){
+  pause();
+  gen=null;
+  lastStep=null;
+  comparisonsCount.textContent='0';
+  swapsCount.textContent='0';
+  statusMsg.textContent='Siap.';
+  renderCode(0);
+  if(currentAlgo().isHash){ buildHashDataset(); renderHash(); }
+  else renderBars(null);
+}
+
+function step(){
+  if(currentAlgo().isHash) return;
+  if(!gen) gen=makeGenerator();
+  const r=gen.next();
+  if(r.done){ pause(); return; }
+  lastStep=r.value;
+  renderBars(lastStep);
+  renderCode(lastStep.line||0);
+  comparisonsCount.textContent=String(lastStep.comparisons||0);
+  if(lastStep.swaps!==undefined) swapsCount.textContent=String(lastStep.swaps);
+  if(lastStep.found!==undefined){
+    statusMsg.textContent=`Ditemukan di indeks ${lastStep.found} setelah ${lastStep.comparisons} perbandingan!`;
+    pause();
+  } else if(lastStep.notFound){
+    statusMsg.textContent=`Tidak ditemukan setelah ${lastStep.comparisons} perbandingan.`;
+    pause();
+  } else if(lastStep.done){
+    statusMsg.textContent=`Selesai — ${lastStep.swaps!==undefined?lastStep.swaps+' penukaran, ':''}${lastStep.comparisons} perbandingan.`;
+    pause();
+  } else {
+    statusMsg.textContent='Berjalan...';
+  }
+}
+
+function togglePlay(){
+  if(currentAlgo().isHash) return;
+  if(playing){ pause(); return; }
+  if(!gen) gen=makeGenerator();
+  playing=true;
+  const playBtn=document.getElementById('playBtn');
+  if(playBtn) playBtn.textContent='⏸ Pause';
+  timer=setInterval(()=>{
+    step();
+    if(!gen) {}
+  }, Math.max(20,speed));
+}
+function pause(){
+  playing=false;
+  clearInterval(timer);
+  const playBtn=document.getElementById('playBtn');
+  if(playBtn) playBtn.textContent='▶ Mulai';
+}
+
+/* =========================================================
+   7. NAVIGASI MODE & ALGORITMA
+   ========================================================= */
+function selectAlgo(key){
+  currentKey=key;
+  renderTabs();
+  renderInfo();
+  array = currentAlgo().needsSorted ? randomArray(arraySize).sort((x,y)=>x-y) : randomArray(arraySize);
+  if(mode==='sort') renderControlsSort(); else renderControlsSearch();
+  restart();
+}
+
+function setMode(newMode){
+  mode=newMode;
+  modeSortBtn.classList.toggle('active',mode==='sort');
+  modeSearchBtn.classList.toggle('active',mode==='search');
+  currentKey=Object.keys(currentAlgos())[0];
+  renderTabs();
+  renderInfo();
+  array = currentAlgo().needsSorted ? randomArray(arraySize).sort((x,y)=>x-y) : randomArray(arraySize);
+  if(mode==='sort') renderControlsSort(); else renderControlsSearch();
+  restart();
+}
+
+modeSortBtn.onclick=()=>setMode('sort');
+modeSearchBtn.onclick=()=>setMode('search');
+
+/* =========================================================
+   8. INIT
+   ========================================================= */
+array=randomArray(arraySize);
+renderTabs();
+renderInfo();
+renderControlsSort();
+restart();
+</script>
+</body>
+</html>

@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algoritma Explorer — Urutkan & Cari</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2130;
+    --border: #252d40;
+    --accent: #4ade80;
+    --accent2: #60a5fa;
+    --accent3: #f472b6;
+    --accent4: #fb923c;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --bubble: #1e2a45;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .logo-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  header h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  header span {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-left: auto;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    height: calc(100vh - 65px);
+  }
+
+  /* SIDEBAR */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px 0;
+  }
+
+  .cat-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 20px 4px;
+    font-weight: 600;
+  }
+
+  .algo-btn {
+    width: 100%;
+    text-align: left;
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.15s;
+    border-left: 3px solid transparent;
+  }
+
+  .algo-btn:hover { background: var(--surface2); }
+  .algo-btn.active {
+    background: var(--surface2);
+    border-left-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .algo-btn .tag {
+    margin-left: auto;
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .tag.learn { background: #1e3a2e; color: var(--accent); }
+  .tag.pro { background: #1e2a4a; color: var(--accent2); }
+  .tag.real { background: #3a1e2e; color: var(--accent3); }
+
+  /* MAIN */
+  main {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+  }
+
+  .top-bar {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+  }
+
+  .algo-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .complexity-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--accent4);
+  }
+
+  .content-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  /* LEFT PANEL */
+  .left-panel {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .tab {
+    padding: 10px 18px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    transition: color 0.15s;
+  }
+
+  .tab.active {
+    color: var(--accent2);
+    border-bottom-color: var(--accent2);
+  }
+
+  .tab-content { display: none; flex: 1; overflow-y: auto; }
+  .tab-content.active { display: flex; flex-direction: column; }
+
+  /* CODE */
+  .code-block {
+    flex: 1;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    color: #abb2bf;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+
+  .kw { color: #c678dd; }
+  .fn { color: #61afef; }
+  .str { color: #98c379; }
+  .num { color: #d19a66; }
+  .cm { color: #5c6370; font-style: italic; }
+  .op { color: #56b6c2; }
+
+  /* VISUAL */
+  .visual-area {
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  .array-display {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    min-height: 60px;
+    align-items: flex-end;
+  }
+
+  .bar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bar {
+    width: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px 4px 0 0;
+    transition: all 0.3s ease;
+    min-height: 6px;
+  }
+
+  .bar.comparing { background: #fb923c; border-color: #fb923c; box-shadow: 0 0 8px #fb923c55; }
+  .bar.swapping { background: #f472b6; border-color: #f472b6; box-shadow: 0 0 8px #f472b655; }
+  .bar.sorted { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 6px #4ade8055; }
+  .bar.found { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 14px #4ade80; }
+  .bar.searching { background: var(--accent2); border-color: var(--accent2); box-shadow: 0 0 8px #60a5fa55; }
+  .bar.pivot { background: #a855f7; border-color: #a855f7; box-shadow: 0 0 8px #a855f755; }
+
+  .bar-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .viz-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
+  .btn.primary:hover { background: #22c55e; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .speed-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .speed-wrap input { width: 80px; accent-color: var(--accent); }
+
+  .step-log {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent2);
+    min-height: 40px;
+    max-height: 80px;
+    overflow-y: auto;
+    margin-top: 10px;
+  }
+
+  .search-input-wrap {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .search-input-wrap input[type=number] {
+    width: 70px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+  }
+
+  /* RIGHT PANEL - AI */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .chat-label {
+    padding: 12px 20px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ai-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 6px var(--accent3);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .msg {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.83rem;
+    line-height: 1.65;
+    max-width: 95%;
+  }
+
+  .msg.user {
+    background: var(--surface2);
+    align-self: flex-end;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .msg.ai {
+    background: var(--bubble);
+    border: 1px solid #2a3a5e;
+    align-self: flex-start;
+    color: var(--text);
+  }
+
+  .msg.ai code {
+    font-family: 'JetBrains Mono', monospace;
+    background: #0d1117;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+
+  .msg.ai strong { color: var(--accent2); }
+  .msg.ai em { color: var(--accent); }
+
+  .typing {
+    display: flex;
+    gap: 4px;
+    padding: 14px 16px;
+    background: var(--bubble);
+    border-radius: 10px;
+    border: 1px solid #2a3a5e;
+    width: fit-content;
+  }
+  .typing span {
+    width: 6px; height: 6px;
+    background: var(--muted);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+  .chat-input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    background: var(--surface);
+  }
+
+  .chat-input-area textarea {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.83rem;
+    padding: 8px 12px;
+    resize: none;
+    min-height: 38px;
+    max-height: 100px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .chat-input-area textarea:focus { border-color: var(--accent2); }
+
+  .send-btn {
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    background: var(--accent2);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0d1117;
+    font-size: 1rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .send-btn:hover { background: #93c5fd; }
+
+  /* COMPARISON BAR */
+  .bottom-bar {
+    border-top: 1px solid var(--border);
+    padding: 10px 24px;
+    background: var(--surface);
+    font-size: 0.75rem;
+    color: var(--muted);
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .stat { display: flex; align-items: center; gap: 6px; }
+  .stat-val { color: var(--text); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+  .stat-val.green { color: var(--accent); }
+
+  /* Quick ask chips */
+  .quick-asks {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chip {
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .vs-badge {
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #2a1e3a;
+    color: var(--accent3);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-dot"></div>
+  <h1>Algoritma Explorer</h1>
+  <span>Sorting &amp; Searching • JavaScript • AI Powered</span>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="cat-label">⟳ Sorting — Logic Builders</div>
+    <button class="algo-btn active" onclick="selectAlgo('bubble')">
+      Bubble Sort <span class="tag learn">Belajar</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('selection')">
+      Selection Sort <span class="tag learn">Belajar</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('insertion')">
+      Insertion Sort <span class="tag learn">Belajar</span>
+    </button>
+    <div class="cat-label" style="margin-top:8px">⚡ Sorting — Efficiency Kings</div>
+    <button class="algo-btn" onclick="selectAlgo('quick')">
+      Quick Sort <span class="tag pro">Industri</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('merge')">
+      Merge Sort <span class="tag pro">Industri</span>
+    </button>
+    <div class="cat-label" style="margin-top:8px">★ Sorting — Real World</div>
+    <button class="algo-btn" onclick="selectAlgo('timsort')">
+      JS Array.sort() <span class="tag real">Native</span>
+    </button>
+    <div class="cat-label" style="margin-top:8px">◎ Searching — Logic Builders</div>
+    <button class="algo-btn" onclick="selectAlgo('linear')">
+      Linear Search <span class="tag learn">Belajar</span>
+    </button>
+    <div class="cat-label" style="margin-top:8px">◎ Searching — Efficiency Kings</div>
+    <button class="algo-btn" onclick="selectAlgo('binary')">
+      Binary Search <span class="tag pro">Industri</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('interpolation')">
+      Interpolation Search <span class="tag pro">Industri</span>
+    </button>
+    <div class="cat-label" style="margin-top:8px">★ Searching — Real World</div>
+    <button class="algo-btn" onclick="selectAlgo('hashmap')">
+      Hash Map (O(1)) <span class="tag real">Native</span>
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="top-bar">
+      <div class="algo-title" id="algoTitle">Bubble Sort</div>
+      <div class="complexity-badge" id="complexityBadge">O(n²)</div>
+      <div class="vs-badge" id="vsMode">VS Array.sort()</div>
+    </div>
+
+    <div class="content-area">
+      <!-- LEFT: CODE + VISUAL -->
+      <div class="left-panel">
+        <div class="panel-tabs">
+          <button class="tab active" onclick="switchTab('visual', this)">▶ Visualisasi</button>
+          <button class="tab" onclick="switchTab('code', this)">{ } Kode JS</button>
+          <button class="tab" onclick="switchTab('compare', this)">⚖ Perbandingan</button>
+        </div>
+
+        <!-- VISUAL TAB -->
+        <div class="tab-content active" id="tab-visual">
+          <div class="visual-area">
+            <div class="viz-controls">
+              <button class="btn primary" id="startBtn" onclick="startViz()">▶ Mulai</button>
+              <button class="btn" onclick="resetViz()">↺ Reset</button>
+              <button class="btn" onclick="randomizeArray()">⚅ Acak</button>
+              <div class="speed-wrap">
+                Kecepatan: <input type="range" id="speedRange" min="50" max="800" value="350">
+              </div>
+            </div>
+            <div id="searchWrap" style="display:none">
+              <div class="search-input-wrap">
+                Cari angka: <input type="number" id="searchTarget" value="42" min="1" max="99">
+              </div>
+            </div>
+            <div class="array-display" id="arrayDisplay"></div>
+            <div class="step-log" id="stepLog">Pilih algoritma, lalu tekan ▶ Mulai</div>
+          </div>
+        </div>
+
+        <!-- CODE TAB -->
+        <div class="tab-content" id="tab-code">
+          <div class="code-block" id="codeDisplay"></div>
+        </div>
+
+        <!-- COMPARE TAB -->
+        <div class="tab-content" id="tab-compare">
+          <div style="padding:20px; overflow-y:auto; flex:1">
+            <div id="compareContent"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: AI CHAT -->
+      <div class="right-panel">
+        <div class="chat-label">
+          <div class="ai-dot"></div>
+          Tanya AI tentang algoritma ini
+        </div>
+        <div class="quick-asks" id="quickAsks"></div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg ai">
+            👋 Halo! Saya siap menjelaskan <strong>Bubble Sort</strong> dan algoritma lainnya.<br><br>
+            Klik pertanyaan cepat di atas, atau ketik pertanyaanmu sendiri. Coba tanya: <em>"Kenapa Bubble Sort lambat?"</em>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <textarea id="chatInput" placeholder="Tanya tentang algoritma ini..." rows="1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+          <button class="send-btn" onclick="sendMessage()">↑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM STATS -->
+    <div class="bottom-bar">
+      <div class="stat">Perbandingan: <span class="stat-val" id="statComp">0</span></div>
+      <div class="stat">Swap/Akses: <span class="stat-val" id="statSwap">0</span></div>
+      <div class="stat">Array.sort() natif: <span class="stat-val green" id="statNative">–</span></div>
+      <div class="stat">Status: <span class="stat-val" id="statStatus">Siap</span></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let currentAlgo = 'bubble';
+let arr = [];
+let isRunning = false;
+let comparisons = 0, swaps = 0;
+let animTimeout = null;
+const MAX = 16;
+
+// ─────────────────────────────────────────────
+// ALGORITHM DEFINITIONS
+// ─────────────────────────────────────────────
+const ALGOS = {
+  bubble: {
+    name: 'Bubble Sort',
+    complexity: 'O(n²)',
+    type: 'sort',
+    code: `<span class="cm">// Bubble Sort — Membandingkan 2 elemen bersebelahan</span>
+<span class="kw">function</span> <span class="fn">bubbleSort</span>(arr) {
+  <span class="kw">const</span> n = arr.length;
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n - <span class="num">1</span>; i++) {
+    <span class="kw">let</span> swapped = <span class="kw">false</span>;
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j < n - i - <span class="num">1</span>; j++) {
+      <span class="cm">// Bandingkan dua elemen berdampingan</span>
+      <span class="kw">if</span> (arr[j] > arr[j + <span class="num">1</span>]) {
+        <span class="cm">// Tukar posisi jika urutan salah</span>
+        [arr[j], arr[j+<span class="num">1</span>]] = [arr[j+<span class="num">1</span>], arr[j]];
+        swapped = <span class="kw">true</span>;
+      }
+    }
+    <span class="cm">// Optimasi: stop jika tidak ada swap</span>
+    <span class="kw">if</span> (!swapped) <span class="kw">break</span>;
+  }
+  <span class="kw">return</span> arr;
+}
+
+<span class="cm">// Bandingkan dengan Array.sort() bawaan JS:</span>
+<span class="kw">const</span> native = [<span class="num">64</span>,<span class="num">34</span>,<span class="num">25</span>,<span class="num">12</span>].<span class="fn">sort</span>((a, b) => a - b);
+<span class="cm">// Hasilnya sama, tapi Array.sort() menggunakan TimSort!</span>`,
+    quickAsks: ['Kenapa Bubble Sort lambat?','Apa itu "swapped" flag?','Kapan pakai Bubble Sort?','Beda dengan Array.sort()?'],
+    compareContent: buildCompare('Bubble Sort', 'O(n²)', 'O(n²)', 'O(1)', 'Stabil', 'Semua data', 'Pembelajaran & data kecil'),
+  },
+  selection: {
+    name: 'Selection Sort',
+    complexity: 'O(n²)',
+    type: 'sort',
+    code: `<span class="cm">// Selection Sort — Cari minimum, pindahkan ke depan</span>
+<span class="kw">function</span> <span class="fn">selectionSort</span>(arr) {
+  <span class="kw">const</span> n = arr.length;
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n - <span class="num">1</span>; i++) {
+    <span class="kw">let</span> minIdx = i;
+    <span class="cm">// Temukan indeks nilai minimum di sisa array</span>
+    <span class="kw">for</span> (<span class="kw">let</span> j = i + <span class="num">1</span>; j < n; j++) {
+      <span class="kw">if</span> (arr[j] < arr[minIdx]) {
+        minIdx = j;
+      }
+    }
+    <span class="cm">// Tukar elemen minimum ke posisi i</span>
+    <span class="kw">if</span> (minIdx !== i) {
+      [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+    }
+  }
+  <span class="kw">return</span> arr;
+}
+
+<span class="cm">// Keunggulan: jumlah swap minimum (max n-1 swap)</span>
+<span class="cm">// Sangat mudah divisualisasikan!</span>`,
+    quickAsks: ['Kenapa Selection Sort tidak stabil?','Berapa jumlah swap minimum?','Beda dengan Bubble Sort?','Cocok untuk apa?'],
+    compareContent: buildCompare('Selection Sort', 'O(n²)', 'O(n²)', 'O(1)', 'Tidak Stabil', 'Semua data', 'Swap minimum, pembelajaran'),
+  },
+  insertion: {
+    name: 'Insertion Sort',
+    complexity: 'O(n²) / O(n)',
+    type: 'sort',
+    code: `<span class="cm">// Insertion Sort — Seperti menyusun kartu di tangan</span>
+<span class="kw">function</span> <span class="fn">insertionSort</span>(arr) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">1</span>; i < arr.length; i++) {
+    <span class="kw">const</span> key = arr[i]; <span class="cm">// Kartu yang diambil</span>
+    <span class="kw">let</span> j = i - <span class="num">1</span>;
+    
+    <span class="cm">// Geser elemen yang lebih besar ke kanan</span>
+    <span class="kw">while</span> (j >= <span class="num">0</span> && arr[j] > key) {
+      arr[j + <span class="num">1</span>] = arr[j];
+      j--;
+    }
+    <span class="cm">// Sisipkan kartu di posisi yang tepat</span>
+    arr[j + <span class="num">1</span>] = key;
+  }
+  <span class="kw">return</span> arr;
+}
+
+<span class="cm">// 🔥 Insertion Sort adalah BAGIAN dari TimSort!</span>
+<span class="cm">// JS Array.sort() menggunakannya untuk chunk kecil.</span>`,
+    quickAsks: ['Kenapa efisien untuk data hampir terurut?','Apa itu TimSort?','Beda dengan Bubble Sort?','O(n) kapan terjadi?'],
+    compareContent: buildCompare('Insertion Sort', 'O(n)', 'O(n²)', 'O(1)', 'Stabil', 'Data hampir terurut', 'Data kecil/hampir terurut — dipakai TimSort'),
+  },
+  quick: {
+    name: 'Quick Sort',
+    complexity: 'O(n log n)',
+    type: 'sort',
+    code: `<span class="cm">// Quick Sort — Divide & Conquer dengan PIVOT</span>
+<span class="kw">function</span> <span class="fn">quickSort</span>(arr, low = <span class="num">0</span>, high = arr.length - <span class="num">1</span>) {
+  <span class="kw">if</span> (low < high) {
+    <span class="cm">// Pilih pivot dan partisi array</span>
+    <span class="kw">const</span> pivotIdx = <span class="fn">partition</span>(arr, low, high);
+    <span class="fn">quickSort</span>(arr, low, pivotIdx - <span class="num">1</span>);  <span class="cm">// Kiri pivot</span>
+    <span class="fn">quickSort</span>(arr, pivotIdx + <span class="num">1</span>, high); <span class="cm">// Kanan pivot</span>
+  }
+  <span class="kw">return</span> arr;
+}
+
+<span class="kw">function</span> <span class="fn">partition</span>(arr, low, high) {
+  <span class="kw">const</span> pivot = arr[high]; <span class="cm">// Pilih elemen terakhir</span>
+  <span class="kw">let</span> i = low - <span class="num">1</span>;
+  <span class="kw">for</span> (<span class="kw">let</span> j = low; j < high; j++) {
+    <span class="kw">if</span> (arr[j] <= pivot) {
+      i++;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+  [arr[i + <span class="num">1</span>], arr[high]] = [arr[high], arr[i + <span class="num">1</span>]];
+  <span class="kw">return</span> i + <span class="num">1</span>;
+}
+
+<span class="cm">// Rata-rata O(n log n), tapi worst-case O(n²)</span>
+<span class="cm">// jika data sudah terurut dan pivot buruk</span>`,
+    quickAsks: ['Apa itu pivot?','Kenapa bisa O(n²)?','In-place artinya apa?','Beda dengan Merge Sort?'],
+    compareContent: buildCompare('Quick Sort', 'O(n log n)', 'O(n²)', 'O(log n)', 'Tidak Stabil', 'Data acak', 'In-memory sorting, performa rata-rata terbaik'),
+  },
+  merge: {
+    name: 'Merge Sort',
+    complexity: 'O(n log n)',
+    type: 'sort',
+    code: `<span class="cm">// Merge Sort — Belah, urutkan, gabung</span>
+<span class="kw">function</span> <span class="fn">mergeSort</span>(arr) {
+  <span class="kw">if</span> (arr.length <= <span class="num">1</span>) <span class="kw">return</span> arr;
+  
+  <span class="kw">const</span> mid = Math.<span class="fn">floor</span>(arr.length / <span class="num">2</span>);
+  <span class="kw">const</span> left  = <span class="fn">mergeSort</span>(arr.<span class="fn">slice</span>(<span class="num">0</span>, mid));
+  <span class="kw">const</span> right = <span class="fn">mergeSort</span>(arr.<span class="fn">slice</span>(mid));
+  
+  <span class="kw">return</span> <span class="fn">merge</span>(left, right);
+}
+
+<span class="kw">function</span> <span class="fn">merge</span>(left, right) {
+  <span class="kw">const</span> result = [];
+  <span class="kw">let</span> i = <span class="num">0</span>, j = <span class="num">0</span>;
+  
+  <span class="kw">while</span> (i < left.length && j < right.length) {
+    <span class="kw">if</span> (left[i] <= right[j]) result.<span class="fn">push</span>(left[i++]);
+    <span class="kw">else</span> result.<span class="fn">push</span>(right[j++]);
+  }
+  <span class="kw">return</span> [...result, ...left.<span class="fn">slice</span>(i), ...right.<span class="fn">slice</span>(j)];
+}
+
+<span class="cm">// ✅ Selalu O(n log n) — konsisten & stabil</span>
+<span class="cm">// Digunakan untuk external sorting (data besar)</span>`,
+    quickAsks: ['Kenapa Merge Sort stabil?','Apa itu external sorting?','O(n) space artinya?','Kapan lebih baik dari Quick Sort?'],
+    compareContent: buildCompare('Merge Sort', 'O(n log n)', 'O(n log n)', 'O(n)', 'Stabil', 'Data sangat besar', 'External sort, data besar, butuh stabilitas'),
+  },
+  timsort: {
+    name: 'Array.sort() — TimSort',
+    complexity: 'O(n log n)',
+    type: 'sort',
+    code: `<span class="cm">// 🔥 TimSort = Merge Sort + Insertion Sort</span>
+<span class="cm">// Ini yang DIPAKAI JavaScript (V8 engine) secara native!</span>
+
+<span class="cm">// ❌ SALAH — tanpa comparator, sort() berbasis string!</span>
+[<span class="num">10</span>, <span class="num">9</span>, <span class="num">2</span>, <span class="num">100</span>].<span class="fn">sort</span>(); 
+<span class="cm">// → [10, 100, 2, 9] ← BUG KLASIK!</span>
+
+<span class="cm">// ✅ BENAR — selalu gunakan comparator untuk angka</span>
+[<span class="num">10</span>, <span class="num">9</span>, <span class="num">2</span>, <span class="num">100</span>].<span class="fn">sort</span>((a, b) => a - b);
+<span class="cm">// → [2, 9, 10, 100] ✓</span>
+
+<span class="cm">// ✅ Descending (besar ke kecil)</span>
+[<span class="num">10</span>, <span class="num">9</span>, <span class="num">2</span>].<span class="fn">sort</span>((a, b) => b - a);
+
+<span class="cm">// ✅ Sort array of objects berdasarkan property</span>
+<span class="kw">const</span> students = [
+  { name: <span class="str">'Budi'</span>, nilai: <span class="num">85</span> },
+  { name: <span class="str">'Ani'</span>, nilai: <span class="num">92</span> }
+];
+students.<span class="fn">sort</span>((a, b) => b.nilai - a.nilai);
+
+<span class="cm">// TimSort otomatis mendeteksi bagian yang sudah</span>
+<span class="cm">// terurut (run), sehingga sangat efisien!</span>`,
+    quickAsks: ['Apa bug sort() tanpa comparator?','Mengapa disebut TimSort?','Bagaimana sort object?','Apakah stabil di semua browser?'],
+    compareContent: `<div style="font-size:0.85rem;line-height:1.8;color:#94a3b8">
+      <div style="color:#4ade80;font-weight:700;font-size:1rem;margin-bottom:12px">🔥 TimSort — Senjata Rahasia JavaScript</div>
+      <p>TimSort adalah algoritma hibrid yang menggabungkan <strong style="color:#60a5fa">Merge Sort</strong> dan <strong style="color:#60a5fa">Insertion Sort</strong>.</p>
+      <br>
+      <div style="background:#1c2130;border:1px solid #252d40;border-radius:8px;padding:14px;margin:10px 0">
+        <div style="color:#fb923c;font-weight:700;margin-bottom:8px">⚠️ Bug Klasik yang WAJIB Diketahui</div>
+        <code style="font-family:JetBrains Mono,monospace;font-size:0.78rem;color:#f472b6">[10,9,2,100].sort()</code>
+        <div style="color:#94a3b8;font-size:0.8rem;margin-top:6px">Menghasilkan <code style="color:#fb923c">[10, 100, 2, 9]</code> bukan <code style="color:#4ade80">[2, 9, 10, 100]</code>!<br>Karena tanpa comparator, JS mengurutkan sebagai STRING!</div>
+      </div>
+      <br>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:#1e3a2e;border-radius:6px;padding:10px;font-size:0.8rem">
+          <div style="color:#4ade80;font-weight:700">Best Case</div>O(n) — data hampir terurut
+        </div>
+        <div style="background:#1e2a4a;border-radius:6px;padding:10px;font-size:0.8rem">
+          <div style="color:#60a5fa;font-weight:700">Worst/Avg</div>O(n log n) — selalu konsisten
+        </div>
+      </div>
+    </div>`,
+  },
+  linear: {
+    name: 'Linear Search',
+    complexity: 'O(n)',
+    type: 'search',
+    code: `<span class="cm">// Linear Search — Cek satu per satu dari awal</span>
+<span class="kw">function</span> <span class="fn">linearSearch</span>(arr, target) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < arr.length; i++) {
+    <span class="kw">if</span> (arr[i] === target) {
+      <span class="kw">return</span> i; <span class="cm">// Ketemu! Kembalikan indeks</span>
+    }
+  }
+  <span class="kw">return</span> -<span class="num">1</span>; <span class="cm">// Tidak ditemukan</span>
+}
+
+<span class="cm">// Ini adalah logika di balik method bawaan JS:</span>
+<span class="kw">const</span> arr = [<span class="num">5</span>, <span class="num">42</span>, <span class="num">17</span>, <span class="num">99</span>];
+
+arr.<span class="fn">indexOf</span>(<span class="num">42</span>);       <span class="cm">// → 1</span>
+arr.<span class="fn">includes</span>(<span class="num">42</span>);      <span class="cm">// → true</span>
+arr.<span class="fn">find</span>(x => x > <span class="num">40</span>);  <span class="cm">// → 42</span>
+arr.<span class="fn">findIndex</span>(x => x > <span class="num">40</span>); <span class="cm">// → 1</span>
+
+<span class="cm">// ✅ Kelebihan: Bekerja di data TIDAK terurut</span>
+<span class="cm">// ❌ Kekurangan: O(n) — lambat di data besar</span>`,
+    quickAsks: ['Kapan gunakan Linear Search?','Beda indexOf vs find?','Apakah bisa untuk objek?','Kenapa tidak ada binary?'],
+    compareContent: buildCompare('Linear Search', 'O(1)', 'O(n)', 'O(1)', '—', 'Data tidak terurut', 'Array kecil, data tidak terurut, pakai .find()/.indexOf()'),
+  },
+  binary: {
+    name: 'Binary Search',
+    complexity: 'O(log n)',
+    type: 'search',
+    code: `<span class="cm">// Binary Search — Syarat: data HARUS terurut!</span>
+<span class="kw">function</span> <span class="fn">binarySearch</span>(arr, target) {
+  <span class="kw">let</span> low = <span class="num">0</span>, high = arr.length - <span class="num">1</span>;
+  
+  <span class="kw">while</span> (low <= high) {
+    <span class="kw">const</span> mid = Math.<span class="fn">floor</span>((low + high) / <span class="num">2</span>);
+    
+    <span class="kw">if</span> (arr[mid] === target) {
+      <span class="kw">return</span> mid; <span class="cm">// ✅ Ketemu!</span>
+    } <span class="kw">else if</span> (arr[mid] < target) {
+      low = mid + <span class="num">1</span>;  <span class="cm">// Cari di kanan</span>
+    } <span class="kw">else</span> {
+      high = mid - <span class="num">1</span>; <span class="cm">// Cari di kiri</span>
+    }
+  }
+  <span class="kw">return</span> -<span class="num">1</span>; <span class="cm">// Tidak ditemukan</span>
+}
+
+<span class="cm">// 🚀 1 juta data = maksimal 20 langkah!</span>
+<span class="cm">// Math.log2(1_000_000) ≈ 20</span>`,
+    quickAsks: ['Kenapa data harus terurut?','Hitung berapa langkah untuk 1 juta?','Beda rekursif vs iteratif?','Kapan Binary Search gagal?'],
+    compareContent: buildCompare('Binary Search', 'O(log n)', 'O(log n)', 'O(1)', '—', 'Data terurut (numerik)', '1 juta data = 20 langkah! Sangat efisien'),
+  },
+  interpolation: {
+    name: 'Interpolation Search',
+    complexity: 'O(log log n)',
+    type: 'search',
+    code: `<span class="cm">// Interpolation Search — Lebih cerdas dari Binary!</span>
+<span class="cm">// Menebak POSISI berdasarkan rumus matematika</span>
+<span class="kw">function</span> <span class="fn">interpolationSearch</span>(arr, target) {
+  <span class="kw">let</span> low = <span class="num">0</span>, high = arr.length - <span class="num">1</span>;
+  
+  <span class="kw">while</span> (low <= high && 
+         target >= arr[low] && 
+         target <= arr[high]) {
+    
+    <span class="kw">if</span> (low === high) {
+      <span class="kw">return</span> arr[low] === target ? low : -<span class="num">1</span>;
+    }
+    
+    <span class="cm">// Rumus estimasi posisi (tidak selalu tengah!)</span>
+    <span class="kw">const</span> pos = low + Math.<span class="fn">floor</span>(
+      ((high - low) / (arr[high] - arr[low])) 
+      * (target - arr[low])
+    );
+    
+    <span class="kw">if</span> (arr[pos] === target) <span class="kw">return</span> pos;
+    <span class="kw">if</span> (arr[pos] < target) low = pos + <span class="num">1</span>;
+    <span class="kw">else</span> high = pos - <span class="num">1</span>;
+  }
+  <span class="kw">return</span> -<span class="num">1</span>;
+}
+
+<span class="cm">// 🔥 Data seragam: O(log log n)</span>
+<span class="cm">// ⚠️ Data tidak seragam: O(n) — bisa lambat!</span>`,
+    quickAsks: ['Kenapa bisa lebih cepat dari Binary?','Kapan worst case O(n) terjadi?','Jelaskan rumus posnya!','Beda dengan Binary Search?'],
+    compareContent: buildCompare('Interpolation Search', 'O(log log n)', 'O(n)', 'O(1)', '—', 'Data terurut + terdistribusi merata', '1 miliar data ≈ 5-6 langkah (data seragam)'),
+  },
+  hashmap: {
+    name: 'Hash Map O(1)',
+    complexity: 'O(1)',
+    type: 'search',
+    code: `<span class="cm">// Hash Map — Pencarian INSTAN dengan key-value</span>
+<span class="cm">// Tidak perlu loop, tidak perlu urutan!</span>
+
+<span class="cm">// Menggunakan Object biasa:</span>
+<span class="kw">const</span> data = {
+  <span class="str">'id001'</span>: { name: <span class="str">'Budi'</span>, skor: <span class="num">95</span> },
+  <span class="str">'id002'</span>: { name: <span class="str">'Ani'</span>, skor: <span class="num">88</span> },
+  <span class="str">'id003'</span>: { name: <span class="str">'Citra'</span>, skor: <span class="num">91</span> }
+};
+
+<span class="cm">// Pencarian O(1) — langsung!</span>
+<span class="kw">const</span> budi = data[<span class="str">'id001'</span>]; <span class="cm">// Instan!</span>
+
+<span class="cm">// Menggunakan Map (lebih modern):</span>
+<span class="kw">const</span> map = <span class="kw">new</span> <span class="fn">Map</span>();
+map.<span class="fn">set</span>(<span class="str">'id001'</span>, { name: <span class="str">'Budi'</span> });
+map.<span class="fn">get</span>(<span class="str">'id001'</span>); <span class="cm">// O(1)</span>
+map.<span class="fn">has</span>(<span class="str">'id002'</span>); <span class="cm">// O(1)</span>
+
+<span class="cm">// Set untuk nilai unik:</span>
+<span class="kw">const</span> seen = <span class="kw">new</span> <span class="fn">Set</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]);
+seen.<span class="fn">has</span>(<span class="num">2</span>); <span class="cm">// O(1) — jauh lebih cepat dari .includes()</span>
+
+<span class="cm">// ✅ Tak peduli 100 atau 100 juta data — tetap O(1)!</span>`,
+    quickAsks: ['Object vs Map perbedaannya?','Kenapa disebut O(1)?','Kapan gunakan Set?','Kelemahan hash map?'],
+    compareContent: `<div style="font-size:0.85rem;line-height:1.8;color:#94a3b8">
+      <div style="color:#4ade80;font-weight:700;font-size:1rem;margin-bottom:12px">⚡ Hash Map — Real World Champion</div>
+      <p>Di dunia nyata, kita sering <strong style="color:#60a5fa">menghindari "mencari"</strong> dengan mengubah cara menyimpan data.</p>
+      <br>
+      <div style="display:grid;gap:8px">
+        <div style="background:#1c2130;border-radius:8px;padding:12px;border:1px solid #252d40">
+          <div style="color:#f472b6;font-weight:700;margin-bottom:4px">Object {} — paling umum</div>
+          <div style="font-size:0.78rem">Key hanya string/symbol. Tidak ada order jaminan. Cocok untuk data config.</div>
+        </div>
+        <div style="background:#1c2130;border-radius:8px;padding:12px;border:1px solid #252d40">
+          <div style="color:#60a5fa;font-weight:700;margin-bottom:4px">Map — lebih modern</div>
+          <div style="font-size:0.78rem">Key bisa apa saja. Order terjamin. Lebih efisien untuk operasi banyak.</div>
+        </div>
+        <div style="background:#1c2130;border-radius:8px;padding:12px;border:1px solid #252d40">
+          <div style="color:#4ade80;font-weight:700;margin-bottom:4px">Set — nilai unik</div>
+          <div style="font-size:0.78rem">.has() jauh lebih cepat dari .includes() di array besar.</div>
+        </div>
+      </div>
+    </div>`,
+  },
+};
+
+function buildCompare(name, best, worst, space, stable, when, usecase) {
+  return `<div style="font-size:0.83rem;line-height:1.8;color:#94a3b8">
+    <div style="color:#e2e8f0;font-weight:700;font-size:0.95rem;margin-bottom:12px">${name}</div>
+    <div style="display:grid;gap:8px">
+      ${row('Best Case', best, '#4ade80')}
+      ${row('Worst Case', worst, '#fb923c')}
+      ${row('Space', space, '#60a5fa')}
+      ${stable !== '—' ? row('Stabilitas', stable, '#f472b6') : ''}
+      ${row('Syarat Data', when, '#a78bfa')}
+      ${row('Cocok untuk', usecase, '#94a3b8')}
+    </div>
+    <div style="margin-top:16px;padding:12px;background:#1c2130;border-radius:8px;border:1px solid #252d40;font-size:0.78rem">
+      <div style="color:#fb923c;font-weight:700;margin-bottom:6px">⚡ vs Array.sort() Native</div>
+      Array.sort() menggunakan <strong style="color:#4ade80">TimSort</strong> dengan O(n log n) yang sangat dioptimalkan oleh mesin V8 di level C++. Untuk produksi, selalu gunakan native kecuali ada alasan khusus.
+    </div>
+  </div>`;
+}
+
+function row(label, val, color) {
+  return `<div style="display:flex;justify-content:space-between;padding:6px 10px;background:#151820;border-radius:6px">
+    <span style="color:#64748b">${label}</span>
+    <span style="color:${color};font-family:JetBrains Mono,monospace;font-weight:600;font-size:0.8rem">${val}</span>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+function init() {
+  randomizeArray();
+  selectAlgo('bubble');
+}
+
+function randomizeArray() {
+  if (isRunning) return;
+  const isSorted = ['binary','interpolation'].includes(currentAlgo);
+  arr = Array.from({length: MAX}, () => Math.floor(Math.random() * 90) + 5);
+  if (isSorted) arr.sort((a, b) => a - b);
+  renderBars(arr);
+  resetStats();
+}
+
+function renderBars(a, states = {}) {
+  const d = document.getElementById('arrayDisplay');
+  d.innerHTML = '';
+  const maxVal = Math.max(...a);
+  a.forEach((val, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'bar-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'bar ' + (states[i] || '');
+    bar.style.height = `${Math.round((val / maxVal) * 100) + 10}px`;
+    const lbl = document.createElement('div');
+    lbl.className = 'bar-val';
+    lbl.textContent = val;
+    wrap.appendChild(bar);
+    wrap.appendChild(lbl);
+    d.appendChild(wrap);
+  });
+}
+
+function log(msg) {
+  const el = document.getElementById('stepLog');
+  el.textContent = msg;
+}
+
+function resetStats() {
+  comparisons = 0; swaps = 0;
+  document.getElementById('statComp').textContent = '0';
+  document.getElementById('statSwap').textContent = '0';
+  document.getElementById('statStatus').textContent = 'Siap';
+  document.getElementById('statNative').textContent = '–';
+  log('Tekan ▶ Mulai untuk menjalankan ' + ALGOS[currentAlgo].name);
+}
+
+function resetViz() {
+  if (animTimeout) clearTimeout(animTimeout);
+  isRunning = false;
+  document.getElementById('startBtn').disabled = false;
+  randomizeArray();
+}
+
+// ─────────────────────────────────────────────
+// ALGO SELECT
+// ─────────────────────────────────────────────
+function selectAlgo(name) {
+  if (isRunning) return;
+  currentAlgo = name;
+  const cfg = ALGOS[name];
+
+  document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.algo-btn').forEach(b => {
+    if (b.getAttribute('onclick') === `selectAlgo('${name}')`) b.classList.add('active');
+  });
+
+  document.getElementById('algoTitle').textContent = cfg.name;
+  document.getElementById('complexityBadge').textContent = cfg.complexity;
+  document.getElementById('codeDisplay').innerHTML = cfg.code;
+  document.getElementById('compareContent').innerHTML = cfg.compareContent;
+
+  const sw = document.getElementById('searchWrap');
+  sw.style.display = cfg.type === 'search' ? 'block' : 'none';
+
+  if (['binary','interpolation'].includes(name)) {
+    arr.sort((a, b) => a - b);
+  }
+
+  resetStats();
+  renderBars(arr);
+  buildQuickAsks(cfg.quickAsks);
+
+  // Auto-intro message
+  sendAutoIntro(cfg.name, cfg.complexity, cfg.type);
+}
+
+function buildQuickAsks(questions) {
+  const el = document.getElementById('quickAsks');
+  el.innerHTML = '';
+  questions.forEach(q => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.textContent = q;
+    chip.onclick = () => sendQuick(q);
+    el.appendChild(chip);
+  });
+}
+
+// ─────────────────────────────────────────────
+// VISUALIZATION ENGINE
+// ─────────────────────────────────────────────
+function getSpeed() {
+  const v = parseInt(document.getElementById('speedRange').value);
+  return 850 - v; // invert: slider right = faster
+}
+
+async function startViz() {
+  if (isRunning) return;
+  isRunning = true;
+  document.getElementById('startBtn').disabled = true;
+  comparisons = 0; swaps = 0;
+
+  // Benchmark native
+  const arrCopy = [...arr];
+  const t0 = performance.now();
+  arrCopy.sort((a, b) => a - b);
+  const t1 = performance.now();
+  document.getElementById('statNative').textContent = `${(t1-t0).toFixed(3)}ms`;
+
+  document.getElementById('statStatus').textContent = 'Berjalan…';
+
+  const steps = [];
+  const workArr = [...arr];
+
+  switch(currentAlgo) {
+    case 'bubble':    await collectBubble(workArr, steps); break;
+    case 'selection': await collectSelection(workArr, steps); break;
+    case 'insertion': await collectInsertion(workArr, steps); break;
+    case 'quick':     await collectQuick(workArr, steps, 0, workArr.length-1); break;
+    case 'merge':     await collectMerge(workArr, steps); break;
+    case 'timsort':   await collectTimsort(workArr, steps); break;
+    case 'linear':    await collectLinear(workArr, steps); break;
+    case 'binary':    await collectBinary(workArr, steps); break;
+    case 'interpolation': await collectInterpolation(workArr, steps); break;
+    case 'hashmap':   await collectHashmap(workArr, steps); break;
+  }
+
+  await playSteps(steps, workArr);
+}
+
+async function playSteps(steps, finalArr) {
+  for (let s of steps) {
+    if (!isRunning) break;
+    renderBars(s.arr || finalArr, s.states || {});
+    if (s.comp !== undefined) {
+      comparisons += s.comp;
+      document.getElementById('statComp').textContent = comparisons;
+    }
+    if (s.swap !== undefined) {
+      swaps += s.swap;
+      document.getElementById('statSwap').textContent = swaps;
+    }
+    if (s.msg) log(s.msg);
+    await sleep(getSpeed());
+  }
+  if (isRunning) {
+    document.getElementById('statStatus').textContent = '✅ Selesai';
+    log('Selesai! ' + ALGOS[currentAlgo].name + ' · ' + comparisons + ' perbandingan · ' + swaps + ' swap/akses');
+  }
+  isRunning = false;
+  document.getElementById('startBtn').disabled = false;
+}
+
+function sleep(ms) { return new Promise(r => { animTimeout = setTimeout(r, ms); }); }
+
+// ─── BUBBLE ───
+async function collectBubble(a, steps) {
+  const n = a.length;
+  for (let i = 0; i < n-1; i++) {
+    let swapped = false;
+    for (let j = 0; j < n-i-1; j++) {
+      const states = {};
+      states[j] = 'comparing'; states[j+1] = 'comparing';
+      for (let k = n-i; k < n; k++) states[k] = 'sorted';
+      steps.push({ arr: [...a], states, comp: 1, msg: `Bandingkan [${a[j]}] vs [${a[j+1]}]` });
+      if (a[j] > a[j+1]) {
+        [a[j], a[j+1]] = [a[j+1], a[j]];
+        swapped = true;
+        const s2 = {}; s2[j] = 'swapping'; s2[j+1] = 'swapping';
+        for (let k = n-i; k < n; k++) s2[k] = 'sorted';
+        steps.push({ arr: [...a], states: s2, swap: 1, msg: `Tukar! ${a[j+1]} > ${a[j]}` });
+      }
+    }
+    const s3 = {}; s3[n-1-i] = 'sorted';
+    for (let k = n-i; k < n; k++) s3[k] = 'sorted';
+    steps.push({ arr: [...a], states: s3, msg: `Iterasi ${i+1} selesai. Elemen terbesar ke posisi.` });
+    if (!swapped) break;
+  }
+  const finalS = {}; for (let k = 0; k < a.length; k++) finalS[k] = 'sorted';
+  steps.push({ arr: [...a], states: finalS, msg: 'Semua elemen terurut!' });
+}
+
+// ─── SELECTION ───
+async function collectSelection(a, steps) {
+  const n = a.length;
+  for (let i = 0; i < n-1; i++) {
+    let minIdx = i;
+    for (let j = i+1; j < n; j++) {
+      const states = {};
+      for (let k = 0; k < i; k++) states[k] = 'sorted';
+      states[minIdx] = 'pivot';
+      states[j] = 'comparing';
+      steps.push({ arr: [...a], states, comp: 1, msg: `Cari minimum: [${a[j]}] vs minimum saat ini [${a[minIdx]}]` });
+      if (a[j] < a[minIdx]) { minIdx = j; }
+    }
+    if (minIdx !== i) {
+      [a[i], a[minIdx]] = [a[minIdx], a[i]];
+      const s = {}; for (let k=0;k<=i;k++) s[k]='sorted';
+      steps.push({ arr: [...a], states: s, swap: 1, msg: `Pindahkan minimum ke posisi ${i}` });
+    }
+  }
+  const finalS = {}; for (let k = 0; k < a.length; k++) finalS[k] = 'sorted';
+  steps.push({ arr: [...a], states: finalS, msg: 'Selesai!' });
+}
+
+// ─── INSERTION ───
+async function collectInsertion(a, steps) {
+  const n = a.length;
+  const s0 = {0: 'sorted'};
+  steps.push({ arr: [...a], states: s0, msg: 'Kartu pertama sudah "terurut" sendiri' });
+  for (let i = 1; i < n; i++) {
+    const key = a[i];
+    let j = i - 1;
+    const s1 = {};
+    for (let k=0;k<i;k++) s1[k]='sorted';
+    s1[i] = 'comparing';
+    steps.push({ arr: [...a], states: s1, comp: 1, msg: `Ambil kartu: [${key}]. Cari posisinya.` });
+    while (j >= 0 && a[j] > key) {
+      a[j+1] = a[j];
+      j--;
+      const s2 = {}; for (let k=0;k<=i;k++) s2[k]='sorted'; s2[j+1]='swapping';
+      steps.push({ arr: [...a], states: s2, swap: 1, msg: `Geser [${a[j+1]}] ke kanan` });
+    }
+    a[j+1] = key;
+    const s3 = {}; for (let k=0;k<=i;k++) s3[k]='sorted';
+    steps.push({ arr: [...a], states: s3, msg: `Sisipkan [${key}] di posisi ${j+1}` });
+  }
+  const finalS = {}; for (let k = 0; k < a.length; k++) finalS[k] = 'sorted';
+  steps.push({ arr: [...a], states: finalS, msg: 'Selesai! Seperti kartu tersusun rapi.' });
+}
+
+// ─── QUICK ───
+async function collectQuick(a, steps, low, high, depth=0) {
+  if (low < high) {
+    const pivotVal = a[high];
+    const ps = {}; ps[high] = 'pivot';
+    steps.push({ arr: [...a], states: ps, msg: `Pilih pivot: [${pivotVal}] di indeks ${high}` });
+    let i = low - 1;
+    for (let j = low; j < high; j++) {
+      const s = {}; s[high] = 'pivot'; s[j] = 'comparing';
+      steps.push({ arr: [...a], states: s, comp: 1, msg: `Bandingkan [${a[j]}] dengan pivot [${pivotVal}]` });
+      if (a[j] <= pivotVal) {
+        i++;
+        [a[i], a[j]] = [a[j], a[i]];
+        const s2 = {}; s2[high]='pivot'; s2[i]='swapping'; s2[j]='swapping';
+        steps.push({ arr: [...a], states: s2, swap: 1, msg: `Tukar [${a[i]}] dengan [${a[j]}]` });
+      }
+    }
+    [a[i+1], a[high]] = [a[high], a[i+1]];
+    const pivotIdx = i + 1;
+    const s3 = {}; s3[pivotIdx] = 'sorted';
+    steps.push({ arr: [...a], states: s3, swap: 1, msg: `Pivot [${pivotVal}] ke posisi akhir: ${pivotIdx}` });
+    await collectQuick(a, steps, low, pivotIdx-1, depth+1);
+    await collectQuick(a, steps, pivotIdx+1, high, depth+1);
+  }
+  if (depth === 0) {
+    const finalS = {}; for (let k=0;k<a.length;k++) finalS[k]='sorted';
+    steps.push({ arr: [...a], states: finalS, msg: 'Quick Sort selesai!' });
+  }
+}
+
+// ─── MERGE ───
+async function collectMerge(a, steps) {
+  async function ms(arr, l, r) {
+    if (l >= r) return;
+    const m = Math.floor((l + r) / 2);
+    await ms(arr, l, m);
+    await ms(arr, m+1, r);
+    const left = arr.slice(l, m+1), right = arr.slice(m+1, r+1);
+    let i=0,j=0,k=l;
+    while (i<left.length && j<right.length) {
+      const s = {}; s[k]='comparing';
+      steps.push({ arr: [...arr], states: s, comp: 1, msg: `Gabung: [${left[i]}] vs [${right[j]}]` });
+      if (left[i] <= right[j]) arr[k++] = left[i++];
+      else arr[k++] = right[j++];
+      const s2 = {}; s2[k-1]='sorted';
+      steps.push({ arr: [...arr], states: s2, swap: 1, msg: `Tempatkan [${arr[k-1]}] di posisi ${k-1}` });
+    }
+    while (i<left.length) arr[k++]=left[i++];
+    while (j<right.length) arr[k++]=right[j++];
+  }
+  await ms(a, 0, a.length-1);
+  const finalS = {}; for (let k=0;k<a.length;k++) finalS[k]='sorted';
+  steps.push({ arr: [...a], states: finalS, msg: 'Merge Sort selesai!' });
+}
+
+// ─── TIMSORT / NATIVE ───
+async function collectTimsort(a, steps) {
+  steps.push({ arr: [...a], states: {}, msg: 'Array.sort() native — sebelum diurut' });
+  const sorted = [...a].sort((x, y) => x - y);
+  const s = {}; for (let k=0;k<sorted.length;k++) s[k]='sorted';
+  steps.push({ arr: sorted, states: s, msg: '✅ Array.sort() menggunakan TimSort (V8 C++ level) — instan!' });
+}
+
+// ─── LINEAR SEARCH ───
+async function collectLinear(a, steps) {
+  const target = parseInt(document.getElementById('searchTarget').value) || 42;
+  for (let i = 0; i < a.length; i++) {
+    const s = {}; s[i] = 'searching';
+    steps.push({ arr: [...a], states: s, comp: 1, msg: `Cek [${a[i]}] == ${target}? ${a[i]===target ? '✅ KETEMU!' : '❌ Bukan'}` });
+    if (a[i] === target) {
+      const sf = {}; sf[i] = 'found';
+      steps.push({ arr: [...a], states: sf, msg: `✅ Ditemukan [${target}] di indeks ${i}!` });
+      return;
+    }
+  }
+  steps.push({ arr: [...a], states: {}, msg: `❌ [${target}] tidak ada dalam array.` });
+}
+
+// ─── BINARY SEARCH ───
+async function collectBinary(a, steps) {
+  const target = parseInt(document.getElementById('searchTarget').value) || 42;
+  let low = 0, high = a.length - 1;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const s = {};
+    for (let k = low; k <= high; k++) s[k] = 'searching';
+    s[mid] = 'comparing';
+    steps.push({ arr: [...a], states: s, comp: 1, msg: `Range [${low}–${high}], Tengah: indeks ${mid}, nilai [${a[mid]}]` });
+    if (a[mid] === target) {
+      const sf = {}; sf[mid] = 'found';
+      steps.push({ arr: [...a], states: sf, msg: `✅ Ditemukan [${target}] di indeks ${mid}! Hanya ${comparisons+1} langkah.` });
+      return;
+    } else if (a[mid] < target) {
+      steps.push({ arr: [...a], states: s, msg: `[${a[mid]}] < ${target} → Cari di kanan (buang kiri)` });
+      low = mid + 1;
+    } else {
+      steps.push({ arr: [...a], states: s, msg: `[${a[mid]}] > ${target} → Cari di kiri (buang kanan)` });
+      high = mid - 1;
+    }
+  }
+  steps.push({ arr: [...a], states: {}, msg: `❌ [${target}] tidak ditemukan.` });
+}
+
+// ─── INTERPOLATION ───
+async function collectInterpolation(a, steps) {
+  const target = parseInt(document.getElementById('searchTarget').value) || 42;
+  let low = 0, high = a.length - 1;
+  while (low <= high && target >= a[low] && target <= a[high]) {
+    if (low === high) {
+      if (a[low] === target) {
+        const sf = {}; sf[low] = 'found';
+        steps.push({ arr: [...a], states: sf, msg: `✅ Ditemukan [${target}]!` });
+      }
+      return;
+    }
+    const pos = low + Math.floor(((high-low)/(a[high]-a[low])) * (target - a[low]));
+    const s = {};
+    for (let k=low;k<=high;k++) s[k]='searching';
+    s[pos] = 'comparing';
+    steps.push({ arr: [...a], states: s, comp: 1, msg: `Estimasi posisi: ${pos}, nilai [${a[pos]}]. Target: ${target}` });
+    if (a[pos] === target) {
+      const sf = {}; sf[pos] = 'found';
+      steps.push({ arr: [...a], states: sf, msg: `✅ Ditemukan [${target}] di ${pos}! Hanya ${comparisons+1} langkah.` });
+      return;
+    }
+    if (a[pos] < target) { steps.push({ arr:[...a], states: s, msg: `[${a[pos]}] < ${target} → Cari lebih tinggi` }); low = pos + 1; }
+    else { steps.push({ arr:[...a], states: s, msg: `[${a[pos]}] > ${target} → Cari lebih rendah` }); high = pos - 1; }
+  }
+  steps.push({ arr: [...a], states: {}, msg: `❌ [${target}] tidak ditemukan.` });
+}
+
+// ─── HASHMAP ───
+async function collectHashmap(a, steps) {
+  const target = parseInt(document.getElementById('searchTarget').value) || 42;
+  steps.push({ arr: [...a], states: {}, msg: 'Membangun Hash Map dari array…' });
+  const map = {};
+  a.forEach((v, i) => { map[v] = i; });
+  const s = {};
+  a.forEach((v, i) => s[i] = 'sorted');
+  steps.push({ arr: [...a], states: s, swap: a.length, msg: `Hash Map dibangun dengan ${a.length} key. Siap lookup O(1)!` });
+  if (map[target] !== undefined) {
+    const sf = {}; sf[map[target]] = 'found';
+    steps.push({ arr: [...a], states: sf, comp: 1, msg: `✅ map[${target}] → indeks ${map[target]}. INSTAN! O(1)!` });
+  } else {
+    steps.push({ arr: [...a], states: {}, comp: 1, msg: `❌ map[${target}] = undefined. Tidak ditemukan. Tapi tetap O(1)!` });
+  }
+}
+
+// ─────────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// AI CHAT
+// ─────────────────────────────────────────────
+let chatHistory = [];
+let lastAlgoName = '';
+
+function sendAutoIntro(name, complexity, type) {
+  if (name === lastAlgoName) return;
+  lastAlgoName = name;
+  const intro = `Saya pindah ke ${name} (${complexity}). Berikan penjelasan singkat dalam 2-3 kalimat: apa itu, analoginya, dan kapan sebaiknya dipakai. Jawab dalam Bahasa Indonesia, gunakan emoji sesekali.`;
+  chatHistory = [];
+  const chatEl = document.getElementById('chatMessages');
+  chatEl.innerHTML = '';
+  callAI(intro, true);
+}
+
+function sendQuick(q) {
+  document.getElementById('chatInput').value = q;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+
+  appendMsg(text, 'user');
+  chatHistory.push({ role: 'user', content: text });
+  await callAI(text, false);
+}
+
+function appendMsg(text, role) {
+  const chatEl = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = text.replace(/\n/g, '<br>');
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+async function callAI(userText, isIntro) {
+  const chatEl = document.getElementById('chatMessages');
+
+  // Typing indicator
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+  chatEl.appendChild(typing);
+  chatEl.scrollTop = chatEl.scrollHeight;
+
+  const cfg = ALGOS[currentAlgo];
+  const systemPrompt = `Kamu adalah tutor algoritma dan JavaScript yang mengajar siswa Indonesia. 
+Saat ini sedang membahas: ${cfg.name} (kompleksitas: ${cfg.complexity}, tipe: ${cfg.type}).
+Jawab dalam Bahasa Indonesia yang ramah dan mudah dipahami.
+Gunakan analogi sehari-hari. Gunakan format: teks biasa + kode singkat jika perlu.
+Tandai kode dengan backtick tunggal untuk inline code.
+Gunakan **teks** untuk bold. Jangan terlalu panjang, maksimal 120 kata per jawaban.`;
+
+  const messages = isIntro
+    ? [{ role: 'user', content: userText }]
+    : [...chatHistory.slice(-6)];
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages,
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.find(b => b.type === 'text')?.text || '(Tidak ada respons)';
+
+    typing.remove();
+    const formatted = reply
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\n/g, '<br>');
+    const msgEl = appendMsg(formatted, 'ai');
+
+    if (!isIntro) chatHistory.push({ role: 'assistant', content: reply });
+  } catch (e) {
+    typing.remove();
+    appendMsg('⚠️ Gagal terhubung ke AI. Pastikan API key tersedia.', 'ai');
+  }
+}
+
+// ─────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
